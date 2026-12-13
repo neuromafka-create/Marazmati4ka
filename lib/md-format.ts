@@ -73,6 +73,25 @@ export function prefixLines(text: string, from: number, to: number, prefix: stri
   return { text: text.slice(0, start) + next + text.slice(end), start, end: start + next.length };
 }
 
+const NUMBERED_ITEM = /^\d+\.\s+/;
+
+export function numberLines(text: string, from: number, to: number): Edit {
+  const { start, end } = lineBounds(text, from, to);
+  const lines = text.slice(start, end).split("\n");
+  const allOn = lines.every((line) => !line.trim() || NUMBERED_ITEM.test(line));
+  let n = 0;
+  const next = lines
+    .map((line) => {
+      if (!line.trim()) return line;
+      const body = stripBlock(line);
+      if (allOn) return body;
+      n += 1;
+      return `${n}. ${body}`;
+    })
+    .join("\n");
+  return { text: text.slice(0, start) + next + text.slice(end), start, end: start + next.length };
+}
+
 export function setHeading(text: string, from: number, to: number, level: 0 | 1 | 2 | 3): Edit {
   const { start, end } = lineBounds(text, from, to);
   const block = text.slice(start, end);

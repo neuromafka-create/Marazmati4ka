@@ -2,7 +2,7 @@
 
 import { forwardRef, useImperativeHandle, useRef, useState, type RefObject } from "react";
 import type { Edit } from "@/lib/md-format";
-import { canApplyLink, defaultLinkUrl, insertHr, prefixLines, setHeading, wrapFence, wrapInline, wrapLink } from "@/lib/md-format";
+import { canApplyLink, defaultLinkUrl, insertHr, numberLines, prefixLines, setHeading, wrapFence, wrapInline, wrapLink } from "@/lib/md-format";
 
 export type EditorToolbarHandle = {
   startLink: () => void;
@@ -96,7 +96,7 @@ export const EditorToolbar = forwardRef<
         <button type="button" className="fmt-btn" title="Маркированный список" aria-label="Маркированный список" onMouseDown={holdSelection} onClick={() => run((t, a, b) => prefixLines(t, a, b, "- "))}>
           •
         </button>
-        <button type="button" className="fmt-btn" title="Нумерованный список" aria-label="Нумерованный список" onMouseDown={holdSelection} onClick={() => run((t, a, b) => prefixLines(t, a, b, "1. "))}>
+        <button type="button" className="fmt-btn" title="Нумерованный список" aria-label="Нумерованный список" onMouseDown={holdSelection} onClick={() => run((t, a, b) => numberLines(t, a, b))}>
           1.
         </button>
         <button type="button" className="fmt-btn" title="Чек-лист" aria-label="Чек-лист" onMouseDown={holdSelection} onClick={() => run((t, a, b) => prefixLines(t, a, b, "- [ ] "))}>
