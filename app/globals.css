@@ -575,6 +575,45 @@ html[data-theme="light"] .card-icon:hover { color: #f7f5ef; }
   letter-spacing: 0.04em;
 }
 
+.media-copy-menu {
+  position: fixed;
+  z-index: 120;
+  min-width: 188px;
+  padding: 4px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+}
+.media-copy-menu button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 8px 12px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  border-radius: 8px;
+  font-size: 14px;
+}
+.media-copy-menu button:hover:not(:disabled) { background: var(--surface-2); }
+.media-copy-menu button:disabled { opacity: 0.55; cursor: default; }
+.media-copy-toast {
+  position: fixed;
+  z-index: 130;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  font-size: 13px;
+  color: var(--text);
+}
+
 .form { display: grid; gap: 12px; }
 .form label { display: grid; gap: 6px; font-size: 12px; color: var(--muted); letter-spacing: 0.04em; text-transform: uppercase; }
 .form .chip-list { text-transform: none; letter-spacing: 0; }

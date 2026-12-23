@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, type MouseEventHandler } from "react";
 
 export function Lightbox({
   src,
@@ -10,6 +10,7 @@ export function Lightbox({
   onClose,
   onPrev,
   onNext,
+  onImageContextMenu,
 }: {
   src: string;
   alt?: string;
@@ -18,6 +19,7 @@ export function Lightbox({
   onClose: () => void;
   onPrev?: () => void;
   onNext?: () => void;
+  onImageContextMenu?: MouseEventHandler<HTMLImageElement | HTMLVideoElement>;
 }) {
   const canNav = Boolean(onPrev && onNext && (total ?? 0) > 1);
 
@@ -78,7 +80,12 @@ export function Lightbox({
           ›
         </button>
       ) : null}
-      <img src={src} alt={alt || ""} onClick={(e) => e.stopPropagation()} />
+      <img
+        src={src}
+        alt={alt || ""}
+        onClick={(e) => e.stopPropagation()}
+        onContextMenu={onImageContextMenu}
+      />
       {canNav && index != null && total != null ? (
         <p className="lightbox-count" onClick={(e) => e.stopPropagation()}>
           {index + 1} / {total}

@@ -1,6 +1,24 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { canApplyLink, defaultLinkUrl, numberLines, wrapLink } from "./md-format.ts";
+import {
+  applyFormatAction,
+  canApplyLink,
+  defaultLinkUrl,
+  formatShortcut,
+  numberLines,
+  wrapLink,
+  type KeyChord,
+} from "./md-format.ts";
+
+function chord(partial: Partial<KeyChord> & { code: string }): KeyChord {
+  return {
+    ctrlKey: false,
+    metaKey: false,
+    altKey: false,
+    shiftKey: false,
+    ...partial,
+  };
+}
 
 test("wrapLink wraps selected text", () => {
   const next = wrapLink("смотрите сюда сейчас", 9, 13, "https://example.com");
@@ -44,4 +62,74 @@ test("numberLines clears a numbered fragment on the second press", () => {
 test("defaultLinkUrl reuses a selected address", () => {
   assert.equal(defaultLinkUrl("https://hubris.pw/docs"), "https://hubris.pw/docs");
   assert.equal(defaultLinkUrl("просто текст"), "https://");
+});
+
+test("Alt+1..4 set headings, Alt+0 clears to a paragraph", () => {
+  assert.deepEqual(formatShortcut(chord({ code: "Digit1", altKey: true })), { op: "heading", level: 1 });
+  assert.deepEqual(formatShortcut(chord({ code: "Numpad2", altKey: true })), { op: "heading", level: 2 });
+  assert.deepEqual(formatShortcut(chord({ code: "Digit3", altKey: true })), { op: "heading", level: 3 });
+  assert.deepEqual(formatShortcut(chord({ code: "Digit4", altKey: true })), { op: "heading", level: 4 });
+  assert.deepEqual(formatShortcut(chord({ code: "Digit0", altKey: true })), { op: "heading", level: 0 });
+});
+
+test("Ctrl+B / Ctrl+I / Ctrl+K match the toolbar, independent of layout letter", () => {
+  assert.deepEqual(formatShortcut(chord({ code: "KeyB", ctrlKey: true })), { op: "wrap", mark: "**" });
+  assert.deepEqual(formatShortcut(chord({ code: "KeyI", metaKey: true })), { op: "wrap", mark: "*" });
+  assert.deepEqual(formatShortcut(chord({ code: "KeyK", ctrlKey: true })), { op: "link" });
+});
+
+test("Ctrl+Shift chords cover lists, quote, strike, fence, rule", () => {
+  assert.deepEqual(formatShortcut(chord({ code: "KeyX", ctrlKey: true, shiftKey: true })), {
+    op: "wrap",
+    mark: "~~",
+  });
+  assert.deepEqual(formatShortcut(chord({ code: "Digit8", ctrlKey: true, shiftKey: true })), {
+    op: "prefix",
+    prefix: "- ",
+  });
+  assert.deepEqual(formatShortcut(chord({ code: "Digit7", ctrlKey: true, shiftKey: true })), { op: "number" });
+  assert.deepEqual(formatShortcut(chord({ code: "Digit9", ctrlKey: true, shiftKey: true })), {
+    op: "prefix",
+    prefix: "- [ ] ",
+  });
+  assert.deepEqual(formatShortcut(chord({ code: "KeyQ", ctrlKey: true, shiftKey: true })), {
+    op: "prefix",
+    prefix: "> ",
+  });
+  assert.deepEqual(formatShortcut(chord({ code: "KeyC", ctrlKey: true, shiftKey: true })), { op: "fence" });
+  assert.deepEqual(formatShortcut(chord({ code: "Minus", ctrlKey: true, shiftKey: true })), { op: "hr" });
+});
+
+test("Ctrl+E and Ctrl+` wrap inline code", () => {
+  assert.deepEqual(formatShortcut(chord({ code: "KeyE", ctrlKey: true })), { op: "wrap", mark: "`" });
+  assert.deepEqual(formatShortcut(chord({ code: "Backquote", ctrlKey: true })), { op: "wrap", mark: "`" });
+});
+
+test("plain typing and composing are ignored", () => {
+  assert.equal(formatShortcut(chord({ code: "KeyB" })), null);
+  assert.equal(formatShortcut(chord({ code: "Digit1" })), null);
+  assert.equal(formatShortcut(chord({ code: "KeyB", ctrlKey: true, isComposing: true })), null);
+  assert.equal(formatShortcut(chord({ code: "KeyB", ctrlKey: true, altKey: true })), null);
+});
+
+test("applyFormatAction turns Alt+1 into a heading", () => {
+  const action = formatShortcut(chord({ code: "Digit1", altKey: true }));
+  assert.ok(action);
+  const next = applyFormatAction("абзац", 0, 5, action);
+  assert.notEqual(next, "link");
+  if (next !== "link") assert.equal(next.text, "# абзац");
+});
+
+test("applyFormatAction Alt+4 is a fourth-level heading", () => {
+  const next = applyFormatAction("абзац", 0, 5, { op: "heading", level: 4 });
+  assert.notEqual(next, "link");
+  if (next !== "link") assert.equal(next.text, "#### абзац");
+});
+
+test("applyFormatAction Ctrl+B wraps the selection", () => {
+  const action = formatShortcut(chord({ code: "KeyB", ctrlKey: true }));
+  assert.ok(action);
+  const next = applyFormatAction("раз два", 4, 7, action);
+  assert.notEqual(next, "link");
+  if (next !== "link") assert.equal(next.text, "раз **два**");
 });

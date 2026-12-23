@@ -1,5 +1,6 @@
 "use client";
 
+import type { MouseEventHandler } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { CodeFence } from "./CodeFence";
@@ -7,9 +8,11 @@ import { CodeFence } from "./CodeFence";
 export function Markdown({
   source,
   onOpenImage,
+  onImageContextMenu,
 }: {
   source: string;
   onOpenImage?: (src: string, alt?: string) => void;
+  onImageContextMenu?: MouseEventHandler<HTMLImageElement | HTMLVideoElement>;
 }) {
   return (
     <div className="prose">
@@ -28,7 +31,7 @@ export function Markdown({
                 className="md-image"
                 onClick={() => onOpenImage?.(url, alt)}
               >
-                <img src={url} alt={alt || ""} />
+                <img src={url} alt={alt || ""} onContextMenu={onImageContextMenu} />
               </button>
             );
           },

@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from "react";
 import type { Taxon } from "@/lib/taxonomy";
 import type { NoteFile } from "@/lib/notes";
 import type { Edit } from "@/lib/md-format";
-import { wrapInline } from "@/lib/md-format";
 import { libraryReturnHref } from "@/lib/library-return";
 import { EditorToolbar, type EditorToolbarHandle } from "./EditorToolbar";
 import { LibraryLink } from "./LibraryLink";
@@ -604,22 +603,7 @@ export function Editor({
             value={body}
             onChange={(e) => setBody(e.target.value)}
             onKeyDown={(e) => {
-              if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
-              const el = textRef.current;
-              if (!el) return;
-              const from = el.selectionStart;
-              const to = el.selectionEnd;
-              const key = e.key.toLowerCase();
-              if (key === "b") {
-                e.preventDefault();
-                applyEdit(wrapInline(body, from, to, "**"));
-              } else if (key === "i") {
-                e.preventDefault();
-                applyEdit(wrapInline(body, from, to, "*"));
-              } else if (key === "k") {
-                e.preventDefault();
-                toolbarRef.current?.startLink();
-              }
+              if (toolbarRef.current?.onFormatKey(e)) e.preventDefault();
             }}
             placeholder="Markdown, промпт, инструкция…"
           />

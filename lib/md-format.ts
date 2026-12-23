@@ -92,7 +92,7 @@ export function numberLines(text: string, from: number, to: number): Edit {
   return { text: text.slice(0, start) + next + text.slice(end), start, end: start + next.length };
 }
 
-export function setHeading(text: string, from: number, to: number, level: 0 | 1 | 2 | 3): Edit {
+export function setHeading(text: string, from: number, to: number, level: 0 | 1 | 2 | 3 | 4): Edit {
   const { start, end } = lineBounds(text, from, to);
   const block = text.slice(start, end);
   const lines = block.split("\n");
@@ -151,4 +151,70 @@ export function wrapLink(text: string, from: number, to: number, url: string): E
     start: from + 1,
     end: from + 1 + selected.length,
   };
+}
+
+export type FormatAction =
+  | { op: "wrap"; mark: string }
+  | { op: "heading"; level: 0 | 1 | 2 | 3 | 4 }
+  | { op: "prefix"; prefix: string }
+  | { op: "number" }
+  | { op: "fence" }
+  | { op: "hr" }
+  | { op: "link" };
+
+export type KeyChord = {
+  code: string;
+  ctrlKey: boolean;
+  metaKey: boolean;
+  altKey: boolean;
+  shiftKey: boolean;
+  isComposing?: boolean;
+};
+
+function digit(code: string, n: number) {
+  return code === `Digit${n}` || code === `Numpad${n}`;
+}
+
+export function formatShortcut(e: KeyChord): FormatAction | null {
+  if (e.isComposing) return null;
+  const ctrl = e.ctrlKey || e.metaKey;
+  const { altKey: alt, shiftKey: shift, code } = e;
+
+  if (alt && !ctrl && !shift) {
+    if (digit(code, 0)) return { op: "heading", level: 0 };
+    if (digit(code, 1)) return { op: "heading", level: 1 };
+    if (digit(code, 2)) return { op: "heading", level: 2 };
+    if (digit(code, 3)) return { op: "heading", level: 3 };
+    if (digit(code, 4)) return { op: "heading", level: 4 };
+    return null;
+  }
+
+  if (!ctrl || alt) return null;
+
+  if (!shift) {
+    if (code === "KeyB") return { op: "wrap", mark: "**" };
+    if (code === "KeyI") return { op: "wrap", mark: "*" };
+    if (code === "KeyK") return { op: "link" };
+    if (code === "KeyE" || code === "Backquote") return { op: "wrap", mark: "`" };
+    return null;
+  }
+
+  if (code === "KeyX") return { op: "wrap", mark: "~~" };
+  if (digit(code, 8)) return { op: "prefix", prefix: "- " };
+  if (digit(code, 7)) return { op: "number" };
+  if (digit(code, 9)) return { op: "prefix", prefix: "- [ ] " };
+  if (code === "KeyQ") return { op: "prefix", prefix: "> " };
+  if (code === "KeyC") return { op: "fence" };
+  if (code === "Minus") return { op: "hr" };
+  return null;
+}
+
+export function applyFormatAction(text: string, from: number, to: number, action: FormatAction): Edit | "link" {
+  if (action.op === "wrap") return wrapInline(text, from, to, action.mark);
+  if (action.op === "heading") return setHeading(text, from, to, action.level);
+  if (action.op === "prefix") return prefixLines(text, from, to, action.prefix);
+  if (action.op === "number") return numberLines(text, from, to);
+  if (action.op === "fence") return wrapFence(text, from, to, "text");
+  if (action.op === "hr") return insertHr(text, from);
+  return "link";
 }

@@ -6,6 +6,7 @@ import { useState } from "react";
 import { libraryReturnHref } from "@/lib/library-return";
 import { LibraryLink } from "./LibraryLink";
 import { IllustrateButton, mergeGeneratedFile } from "./IllustrateButton";
+import { useCopyMediaMenu } from "./CopyMediaMenu";
 import { Lightbox } from "./Lightbox";
 import { Markdown } from "./Markdown";
 import { isDocFile, isVideoFile, NoteMedia } from "./NoteMedia";
@@ -36,6 +37,7 @@ export function NoteView({
   const router = useRouter();
   const [copied, setCopied] = useState(false);
   const [err, setErr] = useState("");
+  const copyMedia = useCopyMediaMenu();
 
   async function copyPrompt() {
     const text = note.prompt_extract || note.body;
@@ -176,14 +178,19 @@ export function NoteView({
                   ×
                 </button>
                 {video ? (
-                  <NoteMedia mime={f.mime} url={f.url} name={f.orig_name} />
+                  <NoteMedia
+                    mime={f.mime}
+                    url={f.url}
+                    name={f.orig_name}
+                    onContextMenu={copyMedia.onContextMenu}
+                  />
                 ) : (
                   <button
                     type="button"
                     className="gallery-open"
                     onClick={() => openImage(f.url, f.orig_name)}
                   >
-                    <img src={f.url} alt={f.orig_name} />
+                    <img src={f.url} alt={f.orig_name} onContextMenu={copyMedia.onContextMenu} />
                   </button>
                 )}
                 <figcaption>{roleLabel[f.role] || f.role}</figcaption>
@@ -195,6 +202,7 @@ export function NoteView({
       <Markdown
         source={note.body}
         onOpenImage={(src, alt) => openImage(src, alt)}
+        onImageContextMenu={copyMedia.onContextMenu}
       />
       {docs.length > 0 ? (
         <div className="attach-docs">
@@ -222,8 +230,10 @@ export function NoteView({
           onClose={() => setLightbox(null)}
           onPrev={slides.length > 1 ? () => step(-1) : undefined}
           onNext={slides.length > 1 ? () => step(1) : undefined}
+          onImageContextMenu={copyMedia.onContextMenu}
         />
       ) : null}
+      {copyMedia.ui}
     </article>
   );
 }
