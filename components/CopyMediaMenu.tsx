@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
+import { createPortal } from "react-dom";
 import {
   blobFromCanvas,
   clampMenuPos,
@@ -12,6 +13,12 @@ import {
   writeClipboardImage,
   type CopyMediaKind,
 } from "@/lib/copy-media";
+
+function portalHost() {
+  const fs = document.fullscreenElement;
+  if (fs instanceof HTMLElement && fs.tagName !== "VIDEO") return fs;
+  return document.body;
+}
 
 type MenuState = {
   x: number;
@@ -48,6 +55,14 @@ export function useCopyMediaMenu() {
         return;
       }
     }
+    const nativeVideoFs = kind === "video" && document.fullscreenElement === el;
+    if (nativeVideoFs && frame) {
+      void blobFromCanvas(frame)
+        .then(writeClipboardImage)
+        .then(() => showToast(copyMediaDone("video")))
+        .catch(() => showToast(copyMediaFail("video", "clipboard")));
+      return;
+    }
     setMenu({ x: e.clientX, y: e.clientY, kind, el, frame });
   }, [showToast]);
 
@@ -72,9 +87,19 @@ function CopyMediaMenu({
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
+  const [host, setHost] = useState<HTMLElement | null>(null);
   const pos = menu
     ? clampMenuPos(menu.x, menu.y, window.innerWidth, window.innerHeight)
     : { left: 0, top: 0 };
+
+  useEffect(() => {
+    function sync() {
+      setHost(portalHost());
+    }
+    sync();
+    document.addEventListener("fullscreenchange", sync);
+    return () => document.removeEventListener("fullscreenchange", sync);
+  }, []);
 
   useEffect(() => {
     if (!menu) return;
@@ -122,7 +147,7 @@ function CopyMediaMenu({
     }
   }
 
-  return (
+  const node = (
     <>
       {menu ? (
         <div
@@ -144,4 +169,6 @@ function CopyMediaMenu({
       ) : null}
     </>
   );
+  if (!host) return node;
+  return createPortal(node, host);
 }

@@ -209,6 +209,18 @@ export function formatShortcut(e: KeyChord): FormatAction | null {
   return null;
 }
 
+export type HistoryAction = "undo" | "redo";
+
+export function historyShortcut(e: KeyChord): HistoryAction | null {
+  if (e.isComposing) return null;
+  const ctrl = e.ctrlKey || e.metaKey;
+  if (!ctrl || e.altKey) return null;
+  if (e.code === "KeyZ" && !e.shiftKey) return "undo";
+  if (e.code === "KeyY" && !e.shiftKey) return "redo";
+  if (e.code === "KeyZ" && e.shiftKey) return "redo";
+  return null;
+}
+
 export function applyFormatAction(text: string, from: number, to: number, action: FormatAction): Edit | "link" {
   if (action.op === "wrap") return wrapInline(text, from, to, action.mark);
   if (action.op === "heading") return setHeading(text, from, to, action.level);

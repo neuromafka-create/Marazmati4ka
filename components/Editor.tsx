@@ -5,12 +5,16 @@ import { useEffect, useRef, useState } from "react";
 import type { Taxon } from "@/lib/taxonomy";
 import type { NoteFile } from "@/lib/notes";
 import type { Edit } from "@/lib/md-format";
+import { historyShortcut } from "@/lib/md-format";
 import { libraryReturnHref } from "@/lib/library-return";
 import { EditorToolbar, type EditorToolbarHandle } from "./EditorToolbar";
 import { LibraryLink } from "./LibraryLink";
 import { IllustrateButton } from "./IllustrateButton";
 import { Markdown } from "./Markdown";
+import { useCopyMediaMenu } from "./CopyMediaMenu";
 import { isDocFile, isVideoFile, NoteMedia } from "./NoteMedia";
+
+type TextSnap = { text: string; start: number; end: number };
 
 type Role = "cover" | "result" | "reference" | "inline" | "attachment";
 
@@ -161,6 +165,64 @@ export function Editor({
   const hoverRole = useRef<Role | null>(null);
   const pasting = useRef(false);
   const newTaxonRef = useRef<HTMLInputElement>(null);
+  const copyMedia = useCopyMediaMenu();
+  const histRef = useRef<{ past: TextSnap[]; future: TextSnap[]; lastPush: number; coalescing: boolean }>({
+    past: [],
+    future: [],
+    lastPush: 0,
+    coalescing: false,
+  });
+  const selRef = useRef({ start: 0, end: 0 });
+
+  function readSel() {
+    const el = textRef.current;
+    if (!el) return selRef.current;
+    return { start: el.selectionStart, end: el.selectionEnd };
+  }
+
+  function rememberSel() {
+    selRef.current = readSel();
+  }
+
+  function restoreSnap(snap: TextSnap) {
+    setBody(snap.text);
+    requestAnimationFrame(() => {
+      const el = textRef.current;
+      if (!el) return;
+      el.focus();
+      const max = snap.text.length;
+      el.setSelectionRange(Math.min(snap.start, max), Math.min(snap.end, max));
+      selRef.current = { start: Math.min(snap.start, max), end: Math.min(snap.end, max) };
+    });
+  }
+
+  function commitHistory(sel = readSel()) {
+    const h = histRef.current;
+    const snap: TextSnap = { text: body, ...sel };
+    const last = h.past[h.past.length - 1];
+    if (last && last.text === snap.text) return;
+    h.past.push(snap);
+    if (h.past.length > 100) h.past.shift();
+    h.future = [];
+  }
+
+  function undoBody() {
+    const h = histRef.current;
+    if (!h.past.length) return;
+    h.coalescing = false;
+    const prev = h.past.pop()!;
+    h.future.push({ text: body, ...readSel() });
+    restoreSnap(prev);
+  }
+
+  function redoBody() {
+    const h = histRef.current;
+    if (!h.future.length) return;
+    h.coalescing = false;
+    const next = h.future.pop()!;
+    h.past.push({ text: body, ...readSel() });
+    restoreSnap(next);
+  }
 
   useEffect(() => {
     setTypeList(types);
@@ -205,12 +267,15 @@ export function Editor({
   }
 
   function applyEdit(next: Edit) {
+    histRef.current.coalescing = false;
+    commitHistory();
     setBody(next.text);
     requestAnimationFrame(() => {
       const el = textRef.current;
       if (!el) return;
       el.focus();
       el.setSelectionRange(next.start, next.end);
+      selRef.current = { start: next.start, end: next.end };
     });
   }
 
@@ -562,7 +627,12 @@ export function Editor({
                   >
                     ×
                   </button>
-                  <NoteMedia mime={f.mime} url={f.url} name={f.orig_name} />
+                  <NoteMedia
+                    mime={f.mime}
+                    url={f.url}
+                    name={f.orig_name}
+                    onContextMenu={copyMedia.onContextMenu}
+                  />
                   <figcaption>
                     <label className="gallery-role">
                       <span className="sr-only">{video ? "Роль видео" : "Роль картинки"}</span>
@@ -601,8 +671,32 @@ export function Editor({
             ref={textRef}
             className={pane === "preview" ? "is-hidden" : undefined}
             value={body}
-            onChange={(e) => setBody(e.target.value)}
+            onSelect={rememberSel}
+            onClick={rememberSel}
+            onKeyUp={rememberSel}
+            onChange={(e) => {
+              const now = Date.now();
+              const h = histRef.current;
+              if (!h.coalescing || now - h.lastPush > 400) {
+                commitHistory(selRef.current);
+              }
+              h.coalescing = true;
+              h.lastPush = now;
+              setBody(e.target.value);
+            }}
             onKeyDown={(e) => {
+              selRef.current = { start: e.currentTarget.selectionStart, end: e.currentTarget.selectionEnd };
+              const hist = historyShortcut(e);
+              if (hist === "undo") {
+                e.preventDefault();
+                undoBody();
+                return;
+              }
+              if (hist === "redo") {
+                e.preventDefault();
+                redoBody();
+                return;
+              }
               if (toolbarRef.current?.onFormatKey(e)) e.preventDefault();
             }}
             placeholder="Markdown, промпт, инструкция…"
@@ -645,6 +739,7 @@ export function Editor({
           </button>
         </div>
       </div>
+      {copyMedia.ui}
     </div>
   );
 }

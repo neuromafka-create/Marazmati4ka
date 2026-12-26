@@ -5,6 +5,7 @@ import {
   canApplyLink,
   defaultLinkUrl,
   formatShortcut,
+  historyShortcut,
   numberLines,
   wrapLink,
   type KeyChord,
@@ -103,6 +104,14 @@ test("Ctrl+Shift chords cover lists, quote, strike, fence, rule", () => {
 test("Ctrl+E and Ctrl+` wrap inline code", () => {
   assert.deepEqual(formatShortcut(chord({ code: "KeyE", ctrlKey: true })), { op: "wrap", mark: "`" });
   assert.deepEqual(formatShortcut(chord({ code: "Backquote", ctrlKey: true })), { op: "wrap", mark: "`" });
+});
+
+test("Ctrl+Z undoes, Ctrl+Y and Ctrl+Shift+Z redo", () => {
+  assert.equal(historyShortcut(chord({ code: "KeyZ", ctrlKey: true })), "undo");
+  assert.equal(historyShortcut(chord({ code: "KeyY", ctrlKey: true })), "redo");
+  assert.equal(historyShortcut(chord({ code: "KeyZ", ctrlKey: true, shiftKey: true })), "redo");
+  assert.equal(historyShortcut(chord({ code: "KeyZ" })), null);
+  assert.equal(formatShortcut(chord({ code: "KeyZ", ctrlKey: true })), null);
 });
 
 test("plain typing and composing are ignored", () => {

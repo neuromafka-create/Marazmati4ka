@@ -426,8 +426,8 @@ function buildMenu(root) {
     {
       label: "Правка",
       submenu: [
-        { role: "undo", label: "Отменить" },
-        { role: "redo", label: "Повторить" },
+        { role: "undo", label: "Отменить", registerAccelerator: false },
+        { role: "redo", label: "Повторить", registerAccelerator: false },
         { type: "separator" },
         { role: "cut", label: "Вырезать" },
         { role: "copy", label: "Копировать" },

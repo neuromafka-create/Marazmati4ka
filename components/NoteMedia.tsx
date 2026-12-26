@@ -20,9 +20,7 @@ export function NoteMedia({
   onContextMenu?: MouseEventHandler<HTMLImageElement | HTMLVideoElement>;
 }) {
   if (isVideoFile(mime)) {
-    return (
-      <video src={url} controls preload="metadata" playsInline onContextMenu={onContextMenu} />
-    );
+    return <video src={url} controls preload="metadata" playsInline onContextMenu={onContextMenu} />;
   }
   return <img src={url} alt={name} onContextMenu={onContextMenu} />;
 }
